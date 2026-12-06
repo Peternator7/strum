@@ -3,7 +3,7 @@ use quote::quote;
 use syn::{Data, DeriveInput, Fields};
 
 use crate::helpers::{
-    missing_parse_err_attr_error, non_enum_error, occurrence_error, HasInnerVariantProperties,
+    default_variant_fields, missing_parse_err_attr_error, non_enum_error, occurrence_error,
     HasStrumVariantProperties, HasTypeProperties,
 };
 
@@ -65,39 +65,7 @@ pub fn from_string_inner(ast: &DeriveInput) -> syn::Result<TokenStream> {
             continue;
         }
 
-        let params = match &variant.fields {
-            Fields::Unit => quote! {},
-            Fields::Unnamed(fields) => {
-                if let Some(ref value) = variant_properties.default_with {
-                    let func = proc_macro2::Ident::new(&value.value(), value.span());
-                    let defaults = vec![quote! { #func() }];
-                    quote! { (#(#defaults),*) }
-                } else {
-                    let defaults =
-                        ::core::iter::repeat(quote!(Default::default())).take(fields.unnamed.len());
-                    quote! { (#(#defaults),*) }
-                }
-            }
-            Fields::Named(fields) => {
-                let mut defaults = vec![];
-                for field in &fields.named {
-                    let meta = field.get_variant_inner_properties()?;
-                    let field = field.ident.as_ref().unwrap();
-
-                    if let Some(default_with) = meta.default_with {
-                        let func =
-                            proc_macro2::Ident::new(&default_with.value(), default_with.span());
-                        defaults.push(quote! {
-                            #field: #func()
-                        });
-                    } else {
-                        defaults.push(quote! { #field: Default::default() });
-                    }
-                }
-
-                quote! { {#(#defaults),*} }
-            }
-        };
+        let params = default_variant_fields(variant, variant_properties.default_with.as_ref())?;
 
         let is_ascii_case_insensitive = variant_properties
             .ascii_case_insensitive

@@ -9,9 +9,10 @@ mod metadata;
 pub mod type_props;
 pub mod variant_props;
 
-use proc_macro2::Span;
-use quote::ToTokens;
+use proc_macro2::{Span, TokenStream};
+use quote::{quote, ToTokens};
 use syn::spanned::Spanned;
+use syn::{Fields, LitStr, Variant};
 
 pub fn missing_parse_err_attr_error() -> syn::Error {
     syn::Error::new(
@@ -47,6 +48,49 @@ pub fn strum_discriminants_passthrough_error(span: &impl Spanned) -> syn::Error 
         span.span(),
         "expected a pass-through attribute, e.g. #[strum_discriminants(serde(rename = \"var0\"))]",
     )
+}
+
+/// Builds the fields part of a variant constructor (`(..)`, `{ .. }` or nothing) where every field
+/// is set to `Default::default()`, or to the function named by `default_with` if there is one.
+///
+/// `default_with` is the variant-level `#[strum(default_with = "..")]` value, used for tuple
+/// variants. Named fields use their own field-level `#[strum(default_with = "..")]`.
+pub fn default_variant_fields(
+    variant: &Variant,
+    default_with: Option<&LitStr>,
+) -> syn::Result<TokenStream> {
+    Ok(match &variant.fields {
+        Fields::Unit => quote! {},
+        Fields::Unnamed(fields) => {
+            if let Some(value) = default_with {
+                let func = proc_macro2::Ident::new(&value.value(), value.span());
+                let defaults = vec![quote! { #func() }];
+                quote! { (#(#defaults),*) }
+            } else {
+                let defaults = ::core::iter::repeat(quote!(::core::default::Default::default()))
+                    .take(fields.unnamed.len());
+                quote! { (#(#defaults),*) }
+            }
+        }
+        Fields::Named(fields) => {
+            let mut defaults = vec![];
+            for field in &fields.named {
+                let meta = field.get_variant_inner_properties()?;
+                let field = field.ident.as_ref().unwrap();
+
+                if let Some(default_with) = meta.default_with {
+                    let func = proc_macro2::Ident::new(&default_with.value(), default_with.span());
+                    defaults.push(quote! {
+                        #field: #func()
+                    });
+                } else {
+                    defaults.push(quote! { #field: ::core::default::Default::default() });
+                }
+            }
+
+            quote! { {#(#defaults),*} }
+        }
+    })
 }
 
 pub fn occurrence_error<T: ToTokens>(fst: T, snd: T, attr: &str) -> syn::Error {

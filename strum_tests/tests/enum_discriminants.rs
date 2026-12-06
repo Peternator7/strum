@@ -385,3 +385,94 @@ fn derive_default_is_copied() {
         EnumWithDefaultDiscriminants::A
     );
 }
+
+#[derive(Debug, PartialEq, EnumDiscriminants)]
+#[strum_discriminants(derive(EnumIter), from_discriminant)]
+enum WithDefaultFields {
+    Unit,
+    Tuple(u32, String),
+    Named {
+        a: bool,
+        b: Vec<u8>,
+    },
+    #[strum(default_with = "seven")]
+    TupleDefaultWith(u32),
+    NamedDefaultWith {
+        #[strum(default_with = "hello")]
+        greeting: String,
+        count: usize,
+    },
+}
+
+fn seven() -> u32 {
+    7
+}
+
+fn hello() -> String {
+    "hello".to_string()
+}
+
+#[test]
+fn from_discriminant_test() {
+    use WithDefaultFields::*;
+    use WithDefaultFieldsDiscriminants as D;
+
+    assert_eq!(WithDefaultFields::from(D::Unit), Unit);
+    assert_eq!(WithDefaultFields::from(D::Tuple), Tuple(0, String::new()));
+    assert_eq!(
+        WithDefaultFields::from(D::Named),
+        Named {
+            a: false,
+            b: Vec::new()
+        }
+    );
+    assert_eq!(
+        WithDefaultFields::from(D::TupleDefaultWith),
+        TupleDefaultWith(7)
+    );
+    assert_eq!(
+        WithDefaultFields::from(D::NamedDefaultWith),
+        NamedDefaultWith {
+            greeting: "hello".to_string(),
+            count: 0
+        }
+    );
+
+    let from_into: WithDefaultFields = D::Tuple.into();
+    assert_eq!(from_into, Tuple(0, String::new()));
+}
+
+#[test]
+fn from_discriminant_round_trip() {
+    for discriminant in WithDefaultFieldsDiscriminants::iter() {
+        let value = WithDefaultFields::from(discriminant);
+        assert_eq!(WithDefaultFieldsDiscriminants::from(&value), discriminant);
+    }
+}
+
+#[derive(Debug, PartialEq, EnumDiscriminants)]
+#[strum_discriminants(name(GenericKind), from_discriminant)]
+enum Generic<'a, T: Default> {
+    Value(T),
+    Borrowed(&'a str),
+}
+
+#[test]
+fn from_discriminant_generic() {
+    assert_eq!(Generic::<u8>::from(GenericKind::Value), Generic::Value(0));
+    assert_eq!(
+        Generic::<u8>::from(GenericKind::Borrowed),
+        Generic::Borrowed("")
+    );
+}
+
+#[derive(EnumDiscriminants)]
+#[strum_discriminants(from_discriminant)]
+enum EmptyFromDiscriminant {}
+
+#[test]
+fn from_discriminant_empty() {
+    // An empty enum has no values, so only check that the conversion exists.
+    let _convert: fn(EmptyFromDiscriminantDiscriminants) -> EmptyFromDiscriminant =
+        EmptyFromDiscriminant::from;
+}
