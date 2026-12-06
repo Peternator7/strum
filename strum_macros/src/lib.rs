@@ -944,6 +944,37 @@ pub fn enum_properties(input: proc_macro::TokenStream) -> proc_macro::TokenStrea
 ///     inner::PubDiscriminants::Variant1,
 /// );
 /// ```
+///
+/// With `#[strum_discriminants(from_discriminant)]`, a `From` implementation is also generated
+/// in the other direction, from `MyEnumDiscriminants` to `MyEnum`. Every field of the created
+/// variant is set to `Default::default()`, so all fields must implement `Default` unless a
+/// `#[strum(default_with = "...")]` function is given for them, the same as for `EnumString`.
+///
+/// ```
+/// use strum_macros::EnumDiscriminants;
+///
+/// fn ten() -> u32 {
+///     10
+/// }
+///
+/// #[derive(Debug, PartialEq, EnumDiscriminants)]
+/// #[strum_discriminants(from_discriminant)]
+/// enum Shape {
+///     Point,
+///     Circle(f32),
+///     Rect { width: f32, height: f32 },
+///     #[strum(default_with = "ten")]
+///     Polygon(u32),
+/// }
+///
+/// assert_eq!(Shape::from(ShapeDiscriminants::Point), Shape::Point);
+/// assert_eq!(Shape::from(ShapeDiscriminants::Circle), Shape::Circle(0.0));
+/// assert_eq!(
+///     Shape::from(ShapeDiscriminants::Rect),
+///     Shape::Rect { width: 0.0, height: 0.0 }
+/// );
+/// assert_eq!(Shape::from(ShapeDiscriminants::Polygon), Shape::Polygon(10));
+/// ```
 #[proc_macro_derive(EnumDiscriminants, attributes(strum, strum_discriminants))]
 pub fn enum_discriminants(input: proc_macro::TokenStream) -> proc_macro::TokenStream {
     let ast = syn::parse_macro_input!(input as DeriveInput);

@@ -27,6 +27,7 @@ pub mod kw {
     custom_keyword!(name);
     custom_keyword!(vis);
     custom_keyword!(doc);
+    custom_keyword!(from_discriminant);
 
     // variant metadata
     custom_keyword!(message);
@@ -125,6 +126,7 @@ pub enum EnumDiscriminantsMeta {
     Derive { _kw: kw::derive, paths: Vec<Path> },
     Name { kw: kw::name, name: Ident },
     Vis { kw: kw::vis, vis: Visibility },
+    FromDiscriminant(kw::from_discriminant),
     Other { passthrough_meta: Meta },
 }
 
@@ -151,6 +153,8 @@ impl Parse for EnumDiscriminantsMeta {
             parenthesized!(content in input);
             let vis = content.parse()?;
             Ok(EnumDiscriminantsMeta::Vis { kw, vis })
+        } else if input.peek(kw::from_discriminant) {
+            Ok(EnumDiscriminantsMeta::FromDiscriminant(input.parse()?))
         } else {
             let passthrough_meta = input.parse()?;
             Ok(EnumDiscriminantsMeta::Other { passthrough_meta })

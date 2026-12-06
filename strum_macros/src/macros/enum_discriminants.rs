@@ -3,7 +3,10 @@ use quote::{quote, ToTokens};
 use syn::parse_quote;
 use syn::{Data, DeriveInput, Fields};
 
-use crate::helpers::{non_enum_error, strum_discriminants_passthrough_error, HasTypeProperties};
+use crate::helpers::{
+    default_variant_fields, non_enum_error, strum_discriminants_passthrough_error,
+    HasStrumVariantProperties, HasTypeProperties,
+};
 
 /// Attributes to copy from the main enum's variants to the discriminant enum's variants.
 ///
@@ -201,6 +204,33 @@ pub fn enum_discriminants_inner(ast: &DeriveInput) -> syn::Result<TokenStream> {
         }
     };
 
+    // With `#[strum_discriminants(from_discriminant)]`, also convert the other way: build the
+    // variant from its discriminant, with every field set to its default value.
+    let impl_from_discriminant = if type_properties.discriminant_from_discriminant {
+        let arms = variants
+            .iter()
+            .map(|variant| {
+                let ident = &variant.ident;
+                let variant_properties = variant.get_variant_properties()?;
+                let params =
+                    default_variant_fields(variant, variant_properties.default_with.as_ref())?;
+                Ok(quote! { #discriminants_name::#ident => #name::#ident #params })
+            })
+            .collect::<syn::Result<Vec<_>>>()?;
+
+        quote! {
+            #[automatically_derived]
+            impl #impl_generics ::core::convert::From< #discriminants_name > for #name #ty_generics #where_clause {
+                #[inline]
+                fn from(val: #discriminants_name) -> #name #ty_generics {
+                    match val { #(#arms),* }
+                }
+            }
+        }
+    } else {
+        quote! {}
+    };
+
     // For now, only implement IntoDiscriminant if the user has not overriden the visibility.
     let impl_into_discriminant = match type_properties.discriminant_vis {
         // If the visibilty is unspecified or `pub` then we implement IntoDiscriminant
@@ -233,5 +263,6 @@ pub fn enum_discriminants_inner(ast: &DeriveInput) -> syn::Result<TokenStream> {
         #impl_into_discriminant
         #impl_from
         #impl_from_ref
+        #impl_from_discriminant
     })
 }

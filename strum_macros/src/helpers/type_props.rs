@@ -21,6 +21,7 @@ pub struct StrumTypeProperties {
     pub discriminant_name: Option<Ident>,
     pub discriminant_others: Vec<Meta>,
     pub discriminant_vis: Option<Visibility>,
+    pub discriminant_from_discriminant: bool,
     pub use_phf: bool,
     pub prefix: Option<LitStr>,
     pub suffix: Option<LitStr>,
@@ -127,6 +128,7 @@ impl HasTypeProperties for DeriveInput {
 
         let mut name_kw = None;
         let mut vis_kw = None;
+        let mut from_discriminant_kw = None;
         for meta in discriminants_meta {
             match meta {
                 EnumDiscriminantsMeta::Derive { paths, .. } => {
@@ -147,6 +149,14 @@ impl HasTypeProperties for DeriveInput {
 
                     vis_kw = Some(kw);
                     output.discriminant_vis = Some(vis);
+                }
+                EnumDiscriminantsMeta::FromDiscriminant(kw) => {
+                    if let Some(fst_kw) = from_discriminant_kw {
+                        return Err(occurrence_error(fst_kw, kw, "from_discriminant"));
+                    }
+
+                    from_discriminant_kw = Some(kw);
+                    output.discriminant_from_discriminant = true;
                 }
                 EnumDiscriminantsMeta::Other { passthrough_meta } => {
                     output.discriminant_others.push(passthrough_meta);
