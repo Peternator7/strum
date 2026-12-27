@@ -20,6 +20,7 @@ pub struct StrumTypeProperties {
     pub discriminant_derives: Vec<Path>,
     pub discriminant_name: Option<Ident>,
     pub discriminant_others: Vec<Meta>,
+    pub method_vis: Option<Visibility>,
     pub discriminant_vis: Option<Visibility>,
     pub use_phf: bool,
     pub prefix: Option<LitStr>,
@@ -41,6 +42,7 @@ impl HasTypeProperties for DeriveInput {
         let mut ascii_case_insensitive_kw = None;
         let mut use_phf_kw = None;
         let mut crate_module_path_kw = None;
+        let mut vis_kw = None;
         let mut prefix_kw = None;
         let mut suffix_kw = None;
         let mut const_into_str = None;
@@ -62,6 +64,14 @@ impl HasTypeProperties for DeriveInput {
 
                     ascii_case_insensitive_kw = Some(kw);
                     output.ascii_case_insensitive = true;
+                }
+                EnumMeta::Vis { kw, vis } => {
+                    if let Some(fst_kw) = vis_kw {
+                        return Err(occurrence_error(fst_kw, kw, "vis"));
+                    }
+
+                    vis_kw = Some(kw);
+                    output.method_vis = Some(vis);
                 }
                 EnumMeta::UsePhf(kw) => {
                     if let Some(fst_kw) = use_phf_kw {
