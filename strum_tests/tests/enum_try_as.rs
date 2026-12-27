@@ -82,3 +82,25 @@ fn doesnt_match_other_variations() {
     let foo = Foo::Unnamed1(66);
     assert_eq!(None, foo.try_as_unnamed_0());
 }
+
+mod restricted {
+    #[derive(strum::EnumTryAs, strum::EnumIs, strum::IntoStaticStr)]
+    #[strum(vis(pub(self)))]
+    pub enum Value {
+        Number(u32),
+    }
+
+    #[test]
+    fn visible_in_defining_module() {
+        let mut value = Value::Number(1);
+        assert!(value.is_number());
+        assert_eq!(value.try_as_number_ref(), Some(&1));
+        *value.try_as_number_mut().unwrap() = 2;
+        assert_eq!(value.try_as_number(), Some(2));
+    }
+}
+
+#[test]
+fn visibility_does_not_affect_trait_impls() {
+    assert_eq!(<&'static str>::from(restricted::Value::Number(1)), "Number");
+}

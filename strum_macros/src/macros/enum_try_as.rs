@@ -1,4 +1,6 @@
-use crate::helpers::{case_style::snakify, non_enum_error, HasStrumVariantProperties};
+use crate::helpers::{
+    case_style::snakify, non_enum_error, HasStrumVariantProperties, HasTypeProperties,
+};
 use proc_macro2::TokenStream;
 use quote::{format_ident, quote, ToTokens};
 use syn::{Data, DeriveInput};
@@ -10,6 +12,10 @@ pub fn enum_try_as_inner(ast: &DeriveInput) -> syn::Result<TokenStream> {
     };
 
     let enum_name = &ast.ident;
+    let vis = ast
+        .get_type_properties()?
+        .method_vis
+        .unwrap_or_else(|| syn::parse_quote!(pub));
     let (impl_generics, ty_generics, where_clause) = ast.generics.split_for_impl();
 
     let variants: Vec<_> = variants
@@ -43,7 +49,7 @@ pub fn enum_try_as_inner(ast: &DeriveInput) -> syn::Result<TokenStream> {
                         #[automatically_derived]
                         #[must_use]
                         #[inline]
-                        pub fn #move_fn_name(self) -> ::core::option::Option<(#(#types),*)> {
+                        #vis fn #move_fn_name(self) -> ::core::option::Option<(#(#types),*)> {
                             match self {
                                 #enum_name::#variant_name (#(#field_names),*) => Some((#(#field_names),*)),
                                 _ => None
@@ -54,7 +60,7 @@ pub fn enum_try_as_inner(ast: &DeriveInput) -> syn::Result<TokenStream> {
                         #[automatically_derived]
                         #[must_use]
                         #[inline]
-                        pub const fn #ref_fn_name(&self) -> ::core::option::Option<(#(&#types),*)> {
+                        #vis const fn #ref_fn_name(&self) -> ::core::option::Option<(#(&#types),*)> {
                             match self {
                                 #enum_name::#variant_name (#(#field_names),*) => Some((#(#field_names),*)),
                                 _ => None
@@ -65,7 +71,7 @@ pub fn enum_try_as_inner(ast: &DeriveInput) -> syn::Result<TokenStream> {
                         #[automatically_derived]
                         #[must_use]
                         #[inline]
-                        pub fn #mut_fn_name(&mut self) -> ::core::option::Option<(#(&mut #types),*)> {
+                        #vis fn #mut_fn_name(&mut self) -> ::core::option::Option<(#(&mut #types),*)> {
                             match self {
                                 #enum_name::#variant_name (#(#field_names),*) => Some((#(#field_names),*)),
                                 _ => None

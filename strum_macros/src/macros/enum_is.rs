@@ -1,4 +1,6 @@
-use crate::helpers::{case_style::snakify, non_enum_error, HasStrumVariantProperties};
+use crate::helpers::{
+    case_style::snakify, non_enum_error, HasStrumVariantProperties, HasTypeProperties,
+};
 use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
 use syn::{Data, DeriveInput};
@@ -11,6 +13,10 @@ pub fn enum_is_inner(ast: &DeriveInput) -> syn::Result<TokenStream> {
     let (impl_generics, ty_generics, where_clause) = ast.generics.split_for_impl();
 
     let enum_name = &ast.ident;
+    let vis = ast
+        .get_type_properties()?
+        .method_vis
+        .unwrap_or_else(|| syn::parse_quote!(pub));
     let variants: Vec<_> = variants
         .iter()
         .filter_map(|variant| {
@@ -28,7 +34,7 @@ pub fn enum_is_inner(ast: &DeriveInput) -> syn::Result<TokenStream> {
                 #[must_use]
                 #[inline]
                 #[doc = #doc_comment]
-                pub const fn #fn_name(&self) -> bool {
+                #vis const fn #fn_name(&self) -> bool {
                     match self {
                         &#enum_name::#variant_name { .. } => true,
                         _ => false

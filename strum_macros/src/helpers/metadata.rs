@@ -52,6 +52,10 @@ pub enum EnumMeta {
         crate_module_path: Path,
     },
     UsePhf(kw::use_phf),
+    Vis {
+        kw: kw::vis,
+        vis: Visibility,
+    },
     Prefix {
         kw: kw::prefix,
         prefix: LitStr,
@@ -93,6 +97,12 @@ impl Parse for EnumMeta {
             Ok(EnumMeta::AsciiCaseInsensitive(input.parse()?))
         } else if lookahead.peek(kw::use_phf) {
             Ok(EnumMeta::UsePhf(input.parse()?))
+        } else if lookahead.peek(kw::vis) {
+            let kw = input.parse()?;
+            let content;
+            parenthesized!(content in input);
+            let vis = content.parse()?;
+            Ok(EnumMeta::Vis { kw, vis })
         } else if lookahead.peek(kw::prefix) {
             let kw = input.parse::<kw::prefix>()?;
             input.parse::<Token![=]>()?;
