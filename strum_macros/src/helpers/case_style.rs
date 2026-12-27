@@ -16,6 +16,7 @@ pub enum CaseStyle {
     MixedCase,
     ShoutySnakeCase,
     SnakeCase,
+    SpaceCase,
     TitleCase,
     UpperCase,
     LowerCase,
@@ -29,6 +30,7 @@ const VALID_CASE_STYLES: &[&str] = &[
     "PascalCase",
     "kebab-case",
     "snake_case",
+    "space case",
     "SCREAMING_SNAKE_CASE",
     "SCREAMING-KEBAB-CASE",
     "lowercase",
@@ -65,6 +67,7 @@ impl FromStr for CaseStyle {
             "PascalCase" | "camel_case" => CaseStyle::PascalCase,
             "camelCase" => CaseStyle::CamelCase,
             "snake_case" | "snek_case" => CaseStyle::SnakeCase,
+            "space case" => CaseStyle::SpaceCase,
             "kebab-case" | "kebab_case" => CaseStyle::KebabCase,
             "SCREAMING-KEBAB-CASE" => CaseStyle::ScreamingKebabCase,
             "SCREAMING_SNAKE_CASE" | "shouty_snake_case" | "shouty_snek_case" => {
@@ -94,6 +97,7 @@ impl CaseStyleHelpers for Ident {
                 CaseStyle::MixedCase => ident_string.to_lower_camel_case(),
                 CaseStyle::ShoutySnakeCase => ident_string.to_shouty_snake_case(),
                 CaseStyle::SnakeCase => ident_string.to_snake_case(),
+                CaseStyle::SpaceCase => ident_string.to_snake_case().replace('_', " "),
                 CaseStyle::TitleCase => ident_string.to_title_case(),
                 CaseStyle::UpperCase => ident_string.to_uppercase(),
                 CaseStyle::LowerCase => ident_string.to_lowercase(),
@@ -157,6 +161,8 @@ mod tests {
 
         assert_eq!(SnakeCase, f("snake_case").unwrap());
         assert_eq!(SnakeCase, f("snek_case").unwrap());
+
+        assert_eq!(SpaceCase, f("space case").unwrap());
 
         assert_eq!(KebabCase, f("kebab-case").unwrap());
         assert_eq!(KebabCase, f("kebab_case").unwrap());

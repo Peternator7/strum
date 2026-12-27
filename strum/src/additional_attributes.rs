@@ -11,6 +11,7 @@
 //!   - `PascalCase`
 //!   - `kebab-case`
 //!   - `snake_case`
+//!   - `space case` (e.g. `RightParenthesis` becomes `right parenthesis`)
 //!   - `SCREAMING_SNAKE_CASE`
 //!   - `SCREAMING-KEBAB-CASE`
 //!   - `lowercase`

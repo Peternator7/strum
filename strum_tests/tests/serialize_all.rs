@@ -61,3 +61,26 @@ fn test_serialize_all_camel_case() {
     assert_eq!(Foo4::CamelCase, Foo4::from_str("camelCase").unwrap());
     assert_eq!("camelCase", <&'static str>::from(Foo4::CamelCase));
 }
+
+#[derive(Debug, Eq, PartialEq, EnumString, Display, IntoStaticStr)]
+#[strum(serialize_all = "space case")]
+enum Token {
+    RightParenthesis,
+    HTTPRequest,
+    #[strum(serialize = "end")]
+    EndOfInput,
+}
+
+#[test]
+fn test_serialize_all_space_case() {
+    assert_eq!(
+        "right parenthesis",
+        <&'static str>::from(Token::RightParenthesis)
+    );
+    assert_eq!(
+        Token::RightParenthesis,
+        Token::from_str("right parenthesis").unwrap()
+    );
+    assert_eq!("http request", Token::HTTPRequest.to_string());
+    assert_eq!("end", Token::EndOfInput.to_string());
+}
