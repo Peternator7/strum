@@ -105,6 +105,14 @@ pub fn from_string_inner(ast: &DeriveInput) -> syn::Result<TokenStream> {
 
         // If we don't have any custom variants, add the default serialized name.
         for serialization in variant_properties.get_serializations(type_properties.case_style) {
+            let serialization = if let Some(prefix) = &type_properties.prefix {
+                syn::LitStr::new(
+                    &(prefix.value() + &serialization.value()),
+                    serialization.span(),
+                )
+            } else {
+                serialization
+            };
             if type_properties.use_phf {
                 phf_exact_match_arms.push(quote! { #serialization => #name::#ident #params, });
 

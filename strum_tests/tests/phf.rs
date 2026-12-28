@@ -91,3 +91,20 @@ fn from_str_with_phf_big() {
     }
     assert_eq!("vAr2".parse::<Enum>().unwrap(), Enum::Var2);
 }
+
+#[cfg(feature = "test_phf")]
+#[test]
+fn from_str_with_phf_prefix() {
+    #[derive(Debug, PartialEq, Eq, Clone, strum::EnumString)]
+    #[strum(use_phf, prefix = "colour/")]
+    enum Color {
+        #[strum(ascii_case_insensitive)]
+        Blue,
+        Red,
+        #[strum(default)]
+        Unknown(String),
+    }
+    assert_eq!(Color::from("colour/Red"), Color::Red);
+    assert_eq!(Color::from("COLOUR/bLuE"), Color::Blue);
+    assert_eq!(Color::from("Red"), Color::Unknown("Red".to_string()));
+}
