@@ -47,6 +47,8 @@ fn debug_print_generated(ast: &DeriveInput, toks: &TokenStream) {
 /// Note that the implementation of `FromStr` by default only matches on the name of the
 /// variant. There is an option to match on different case conversions through the
 /// `#[strum(serialize_all = "snake_case")]` type attribute.
+/// The `#[strum(prefix = "...")]` type attribute prepends the prefix to each accepted
+/// variant name, including custom serializations. Unprefixed names will not match.
 ///
 /// See the [Additional Attributes](https://docs.rs/strum/latest/strum/additional_attributes/index.html)
 /// Section for more information on using this feature.

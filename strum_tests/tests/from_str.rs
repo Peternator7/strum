@@ -356,3 +356,28 @@ fn case_custom_infallible_parsing_with_default_no_err_fn() {
 
     assert!(r.is_ok());
 }
+
+#[test]
+fn enum_string_prefix() {
+    #[derive(Debug, PartialEq, Eq, EnumString, strum::Display)]
+    #[strum(prefix = "colour/", serialize_all = "snake_case")]
+    enum PrefixedColor {
+        DarkBlue,
+        #[strum(to_string = "RedRed", serialize = "Red", ascii_case_insensitive)]
+        Red,
+    }
+
+    assert_eq!(
+        PrefixedColor::DarkBlue.to_string().parse(),
+        Ok(PrefixedColor::DarkBlue)
+    );
+    assert_eq!(
+        PrefixedColor::Red.to_string().parse(),
+        Ok(PrefixedColor::Red)
+    );
+    assert_eq!(
+        PrefixedColor::try_from("COLOUR/red"),
+        Ok(PrefixedColor::Red)
+    );
+    assert!(PrefixedColor::from_str("Red").is_err());
+}
