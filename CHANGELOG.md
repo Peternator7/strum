@@ -20,11 +20,11 @@
 * [#476](https://github.com/Peternator7/strum/pull/476): **Breaking Change** - `EnumString` now implements `From<&str>`
   (infallible) instead of `TryFrom<&str>` when the enum has a `#[strum(default)]` variant. This more accurately
   reflects that parsing cannot fail in that case. If you need the old `TryFrom` behavior, you can opt back in using
-  `parse_error_ty` and `parse_error_fn`:
+  `parse_err_ty` and `parse_err_fn`:
 
   ```rust
   #[derive(EnumString)]
-  #[strum(parse_error_ty = strum::ParseError, parse_error_fn = make_error)]
+  #[strum(parse_err_ty = strum::ParseError, parse_err_fn = make_error)]
   pub enum Color {
       Red,
       #[strum(default)]
