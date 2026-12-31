@@ -180,3 +180,23 @@ fn transparent_string_named_field() {
         )
     );
 }
+
+#[derive(Debug, strum::Display, EnumString, PartialEq)]
+#[allow(non_camel_case_types)]
+enum Keyword {
+    r#type,
+}
+
+#[derive(Debug, strum::Display)]
+#[strum(serialize_all = "SCREAMING_SNAKE_CASE")]
+#[allow(non_camel_case_types)]
+enum ShoutedKeyword {
+    r#type,
+}
+
+#[test]
+fn raw_identifiers_drop_the_prefix() {
+    assert_eq!("type", Keyword::r#type.to_string());
+    assert_eq!(Ok(Keyword::r#type), "type".parse());
+    assert_eq!("TYPE", ShoutedKeyword::r#type.to_string());
+}
